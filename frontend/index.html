@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ancient Egypt — AI Knowledge Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold:       #c9972a;
+      --gold-light: #e8c060;
+      --sand:       #f5e8c0;
+      --papyrus:    #fdf3dc;
+      --dark:       #1a1208;
+      --deep:       #0d0a04;
+      --hieroglyph: #3d2b0e;
+      --muted:      #7a6235;
+      --surface:    #2a1e08;
+      --surface2:   #352710;
+      --border:     rgba(201,151,42,0.25);
+      --glow:       rgba(201,151,42,0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Crimson Pro', Georgia, serif;
+      background: var(--deep);
+      color: var(--sand);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Hieroglyphic background pattern ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(201,151,42,0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 50% 100%, rgba(201,151,42,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #1a1005 0%, #2a1e08 100%);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 20px rgba(0,0,0,0.5);
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eye-of-ra {
+      font-size: 28px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(201,151,42,0.5));
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { filter: drop-shadow(0 0 6px rgba(201,151,42,0.4)); }
+      50%      { filter: drop-shadow(0 0 14px rgba(201,151,42,0.8)); }
+    }
+
+    .title-block { min-width: 0; }
+    .title-block h1 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(13px, 2.5vw, 17px);
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title-block p {
+      font-size: 11px;
+      color: var(--muted);
+      font-style: italic;
+      white-space: nowrap;
+    }
+
+    /* Model selector */
+    .model-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .model-select-wrap label {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    select#modelSelect {
+      font-family: 'Crimson Pro', serif;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--gold-light);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 28px 5px 10px;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23c9972a' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      min-width: 130px;
+      max-width: 200px;
+      transition: border-color 0.2s;
+    }
+    select#modelSelect:focus { border-color: var(--gold); }
+    select#modelSelect option { background: #1a1208; }
+
+    /* Status badge */
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #555;
+      flex-shrink: 0;
+    }
+    .status-dot.ready { background: #4caf7d; box-shadow: 0 0 6px #4caf7d; }
+    .status-dot.loading { background: var(--gold); animation: blink 1s ease-in-out infinite; }
+    .status-dot.error { background: #e05555; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ── Chat area ── */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+      scroll-behavior: smooth;
+    }
+    main::-webkit-scrollbar { width: 5px; }
+    main::-webkit-scrollbar-track { background: transparent; }
+    main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Welcome message */
+    .welcome {
+      text-align: center;
+      padding: 32px 16px;
+      animation: fadeUp 0.6s ease forwards;
+    }
+    .welcome .ankh { font-size: 48px; margin-bottom: 12px; display: block; }
+    .welcome h2 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(16px, 3vw, 22px);
+      color: var(--gold-light);
+      margin-bottom: 8px;
+    }
+    .welcome p {
+      color: var(--muted);
+      font-size: 15px;
+      font-style: italic;
+      max-width: 400px;
+      margin: 0 auto 20px;
+      line-height: 1.6;
+    }
+    .suggestion-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--gold-light);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Crimson Pro', serif;
+    }
+    .chip:hover {
+      background: var(--surface2);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    /* ── Messages ── */
+    .msg-wrap {
+      display: flex;
+      gap: 10px;
+      animation: fadeUp 0.3s ease forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg-wrap.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .avatar.bot { background: var(--surface); }
+    .avatar.user { background: linear-gradient(135deg, #3d2b0e, #5a4010); }
+
+    .bubble {
+      max-width: min(75%, 600px);
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    .bubble.bot {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px 14px 14px 14px;
+      color: var(--sand);
+    }
+    .bubble.user {
+      background: linear-gradient(135deg, #4a3510, #3a2808);
+      border: 1px solid rgba(201,151,42,0.3);
+      border-radius: 14px 4px 14px 14px;
+      color: var(--sand);
+      text-align: right;
+    }
+
+    /* Markdown-ish formatting in bubbles */
+    .bubble strong { color: var(--gold-light); }
+    .bubble em { color: #c5b080; }
+    .bubble ul, .bubble ol { padding-left: 18px; margin: 6px 0; }
+    .bubble li { margin: 3px 0; }
+    .bubble p { margin-bottom: 8px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble h1,.bubble h2,.bubble h3 {
+      font-family: 'Cinzel', serif;
+      color: var(--gold-light);
+      margin: 8px 0 4px;
+    }
+
+    /* Sources accordion */
+    details.sources {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    details.sources summary {
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    details.sources summary::before {
+      content: '▶';
+      font-size: 9px;
+      transition: transform 0.2s;
+    }
+    details[open].sources summary::before { transform: rotate(90deg); }
+    .source-chunk {
+      margin-top: 8px;
+      background: rgba(0,0,0,0.3);
+      border-left: 2px solid var(--gold);
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      border-radius: 0 6px 6px 0;
+      line-height: 1.5;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    /* Typing indicator */
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px;
+      background: var(--gold);
+      border-radius: 50%;
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,80%,100% { transform: scale(0.7); opacity: 0.5; }
+      40%          { transform: scale(1);   opacity: 1; }
+    }
+
+    /* ── Input area ── */
+    footer {
+      position: relative;
+      z-index: 10;
+      padding: 12px 16px;
+      background: linear-gradient(0deg, #1a1005 0%, #1e1408 100%);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    textarea#msgInput {
+      flex: 1;
+      font-family: 'Crimson Pro', serif;
+      font-size: 15px;
+      background: var(--surface);
+      color: var(--sand);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      resize: none;
+      outline: none;
+      min-height: 44px;
+      max-height: 130px;
+      line-height: 1.5;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    textarea#msgInput:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--glow);
+    }
+    textarea#msgInput::placeholder { color: var(--muted); font-style: italic; }
+
+    button#sendBtn {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c9972a, #a07520);
+      border: none;
+      color: var(--deep);
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    button#sendBtn:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 4px 16px rgba(201,151,42,0.4);
+    }
+    button#sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: #4a3c1a;
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* Error toast */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #3a1010;
+      border: 1px solid #8b3333;
+      color: #ffaaaa;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 500px) {
+      .status-badge { display: none; }
+      .title-block p { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="header-left">
+    <div class="eye-of-ra">𓂀</div>
+    <div class="title-block">
+      <h1>Ancient Egypt Knowledge</h1>
+      <p>Encyclopedia of Ancient Egypt — Margaret Bunson</p>
+    </div>
+  </div>
+
+  <div class="model-select-wrap">
+    <label for="modelSelect">⚙ Model</label>
+    <select id="modelSelect">
+      <option value="llama3.2">llama3.2</option>
+    </select>
+  </div>
+
+  <div class="status-badge">
+    <div class="status-dot loading" id="statusDot"></div>
+    <span id="statusText">Loading…</span>
+  </div>
+</header>
+
+<!-- Chat -->
+<main id="chatBox">
+  <div class="welcome" id="welcomeBlock">
+    <span class="ankh">𓋹</span>
+    <h2>Welcome, Seeker of Knowledge</h2>
+    <p>Ask me anything about the pharaohs, gods, temples, and wonders of Ancient Egypt.</p>
+    <div class="suggestion-chips">
+      <span class="chip" onclick="sendChip(this)">Who was Ramesses II?</span>
+      <span class="chip" onclick="sendChip(this)">What gods did Egyptians worship?</span>
+      <span class="chip" onclick="sendChip(this)">How were pyramids built?</span>
+      <span class="chip" onclick="sendChip(this)">Tell me about Cleopatra</span>
+      <span class="chip" onclick="sendChip(this)">What is the Book of the Dead?</span>
+    </div>
+  </div>
+</main>
+
+<!-- Input -->
+<footer>
+  <div class="input-row">
+    <textarea id="msgInput" rows="1" placeholder="Ask about Ancient Egypt…" maxlength="1000"></textarea>
+    <button id="sendBtn" title="Send">➤</button>
+  </div>
+  <div class="footer-note">Answers sourced from the Encyclopedia of Ancient Egypt · Powered by Ollama</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+const API = '';  // same origin — FastAPI serves this file
+const chatBox   = document.getElementById('chatBox');
+const msgInput  = document.getElementById('msgInput');
+const sendBtn   = document.getElementById('sendBtn');
+const modelSel  = document.getElementById('modelSelect');
+const statusDot = document.getElementById('statusDot');
+const statusTxt = document.getElementById('statusText');
+const toast     = document.getElementById('toast');
+
+let isLoading = false;
+
+// ── Fetch available models ──────────────────────────────────────────────────
+async function loadModels() {
+  try {
+    const r = await fetch(`${API}/models`);
+    const data = await r.json();
+    modelSel.innerHTML = '';
+    data.models.forEach(m => {
+      const o = document.createElement('option');
+      o.value = o.textContent = m;
+      if (m.startsWith('llama3.2')) o.selected = true;
+      modelSel.appendChild(o);
+    });
+  } catch { /* keep default */ }
+}
+
+// ── Poll health until ready ─────────────────────────────────────────────────
+async function pollHealth() {
+  while (true) {
+    try {
+      const r = await fetch(`${API}/health`);
+      const d = await r.json();
+      if (d.ready) {
+        statusDot.className = 'status-dot ready';
+        statusTxt.textContent = `${d.chunks_indexed.toLocaleString()} chunks indexed`;
+        return;
+      }
+      statusTxt.textContent = 'Indexing PDF…';
+    } catch {
+      statusDot.className = 'status-dot error';
+      statusTxt.textContent = 'API offline';
+      return;
+    }
+    await new Promise(r => setTimeout(r, 2500));
+  }
+}
+
+// ── Simple markdown renderer ────────────────────────────────────────────────
+function renderMarkdown(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/gs, m => `<ul>${m}</ul>`)
+    .replace(/\n\n+/g, '</p><p>')
+    .replace(/^(?!<[a-z])(.+)$/gm, '$1')
+    .replace(/\n/g, '<br>')
+    .replace(/^/, '<p>').replace(/$/, '</p>');
+}
+
+// ── Append messages ─────────────────────────────────────────────────────────
+function appendMsg(role, content, chunks) {
+  const welcome = document.getElementById('welcomeBlock');
+  if (welcome) welcome.remove();
+
+  const wrap = document.createElement('div');
+  wrap.className = `msg-wrap ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role}`;
+  avatar.textContent = role === 'bot' ? '𓂀' : '𓁺';
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${role}`;
+  bubble.innerHTML = renderMarkdown(content);
+
+  if (role === 'bot' && chunks && chunks.length > 0) {
+    const details = document.createElement('details');
+    details.className = 'sources';
+    const summary = document.createElement('summary');
+    summary.textContent = `${chunks.length} source excerpt${chunks.length > 1 ? 's' : ''}`;
+    details.appendChild(summary);
+    chunks.forEach((c, i) => {
+      const div = document.createElement('div');
+      div.className = 'source-chunk';
+      div.textContent = c.slice(0, 300) + (c.length > 300 ? '…' : '');
+      details.appendChild(div);
+    });
+    bubble.appendChild(details);
+  }
+
+  wrap.appendChild(avatar);
+  wrap.appendChild(bubble);
+  chatBox.appendChild(wrap);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return bubble;
+}
+
+function appendTyping() {
+  const welcome = document.getElementById('welcomeBlock');
+  if (welcome) welcome.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrap bot';
+  wrap.id = 'typingWrap';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar bot';
+  avatar.textContent = '𓂀';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble bot';
+  bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  wrap.appendChild(avatar);
+  wrap.appendChild(bubble);
+  chatBox.appendChild(wrap);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typingWrap');
+  if (el) el.remove();
+}
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+// ── Send message ────────────────────────────────────────────────────────────
+async function sendMessage(text) {
+  text = text?.trim() || msgInput.value.trim();
+  if (!text || isLoading) return;
+
+  isLoading = true;
+  sendBtn.disabled = true;
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+
+  appendMsg('user', text, null);
+  appendTyping();
+
+  try {
+    const res = await fetch(`${API}/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: text, model: modelSel.value }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    removeTyping();
+    appendMsg('bot', data.answer, data.is_greeting ? [] : data.chunks_used);
+  } catch (e) {
+    removeTyping();
+    appendMsg('bot', `⚠️ Error: ${e.message}. Make sure Ollama is running at localhost:11434 and the model is pulled.`, []);
+    showToast('Failed to get response — check Ollama connection');
+  } finally {
+    isLoading = false;
+    sendBtn.disabled = false;
+    msgInput.focus();
+  }
+}
+
+function sendChip(el) { sendMessage(el.textContent); }
+
+// ── Auto-resize textarea ────────────────────────────────────────────────────
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 130) + 'px';
+});
+
+if (msgInput) {
+  msgInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+}
+
+if (sendBtn) {
+  sendBtn.addEventListener('click', () => sendMessage());
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+loadModels();
+pollHealth();
+});
+</script>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     EVALUATION PANEL — floats as a slide-over drawer
+═══════════════════════════════════════════════════════════════ -->
+<style>
+/* Tab toggle button */
+#evalTabBtn {
+  position: fixed;
+  bottom: 80px;
+  right: 0;
+  background: linear-gradient(135deg, #c9972a, #a07520);
+  color: var(--deep);
+  border: none;
+  border-radius: 8px 0 0 8px;
+  padding: 10px 8px;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+  z-index: 200;
+  box-shadow: -2px 2px 12px rgba(0,0,0,0.4);
+  transition: background 0.2s;
+}
+#evalTabBtn:hover { background: linear-gradient(135deg, #e8c060, #c9972a); }
+
+/* Drawer */
+#evalDrawer {
+  position: fixed;
+  top: 56px;
+  right: -520px;
+  width: 500px;
+  bottom: 0;
+  background: #1a1208;
+  border-left: 1px solid var(--border);
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  transition: right 0.35s cubic-bezier(0.4,0,0.2,1);
+  overflow: hidden;
+}
+#evalDrawer.open { right: 0; }
+
+.eval-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.eval-header h2 {
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  color: var(--gold-light);
+  letter-spacing: 0.08em;
+}
+#closeEval {
+  background: none; border: none; color: var(--muted);
+  font-size: 18px; cursor: pointer; padding: 2px 6px;
+}
+#closeEval:hover { color: var(--gold-light); }
+
+.eval-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.eval-body::-webkit-scrollbar { width: 4px; }
+.eval-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.eval-section-title {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.eval-field label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-style: italic;
+}
+.eval-field textarea, .eval-field input[type=text] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--sand);
+  font-family: 'Crimson Pro', serif;
+  font-size: 13px;
+  padding: 8px 10px;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.eval-field textarea:focus, .eval-field input[type=text]:focus {
+  border-color: var(--gold);
+}
+
+.eval-btn {
+  background: linear-gradient(135deg, #c9972a, #a07520);
+  color: var(--deep);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 0;
+  width: 100%;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.eval-btn:hover { opacity: 0.88; }
+.eval-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Auto-fill note */
+.autofill-note {
+  font-size: 11px;
+  color: var(--muted);
+  font-style: italic;
+  background: rgba(201,151,42,0.07);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  line-height: 1.5;
+}
+
+/* Results */
+.eval-results {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: none;
+}
+.eval-results.show { display: block; }
+
+.metric-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.metric-row:last-child { margin-bottom: 0; }
+
+.metric-label {
+  width: 145px;
+  flex-shrink: 0;
+}
+.metric-name {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  color: var(--gold-light);
+  display: block;
+}
+.metric-desc {
+  font-size: 10px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.metric-bar-wrap {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  height: 8px;
+  overflow: hidden;
+}
+.metric-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  width: 0%;
+}
+
+.metric-score {
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  width: 38px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.metric-detail {
+  font-size: 10px;
+  color: #5a4c2a;
+  margin-top: 2px;
+  padding-left: 155px;
+  line-height: 1.4;
+}
+
+.eval-spinner {
+  text-align: center;
+  padding: 20px;
+  color: var(--muted);
+  font-style: italic;
+  font-size: 13px;
+  display: none;
+}
+.eval-spinner.show { display: block; }
+
+.spinner-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 8px;
+}
+.spinner-dots span {
+  width: 5px; height: 5px;
+  background: var(--gold);
+  border-radius: 50%;
+  animation: bounce 1.2s ease-in-out infinite;
+}
+.spinner-dots span:nth-child(2) { animation-delay: 0.2s; }
+.spinner-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* Batch results table */
+.batch-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  margin-top: 8px;
+}
+.batch-table th {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  color: var(--muted);
+  padding: 4px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.batch-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid rgba(201,151,42,0.08);
+  color: var(--sand);
+  vertical-align: top;
+}
+.batch-table .q-cell { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Tab bar inside drawer */
+.eval-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  padding: 0 20px;
+}
+.eval-tab {
+  padding: 10px 16px;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+  letter-spacing: 0.06em;
+}
+.eval-tab.active {
+  color: var(--gold-light);
+  border-bottom-color: var(--gold);
+}
+.eval-tab-content { display: none; }
+.eval-tab-content.active { display: flex; flex-direction: column; gap: 14px; }
+</style>
+
+<!-- Tab toggle button -->
+<button id="evalTabBtn" onclick="toggleEvalDrawer()">Evaluate</button>
+
+<!-- Drawer -->
+<div id="evalDrawer">
+  <div class="eval-header">
+    <h2>𓂀 RAG Evaluation</h2>
+    <button id="closeEval" onclick="toggleEvalDrawer()">✕</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="eval-tabs">
+    <div class="eval-tab active" onclick="switchEvalTab('single', this)">Single</div>
+    <div class="eval-tab" onclick="switchEvalTab('batch', this)">Batch (5 samples)</div>
+    <div class="eval-tab" onclick="switchEvalTab('about', this)">What is this?</div>
+  </div>
+
+  <div class="eval-body">
+
+    <!-- ── Single eval tab ── -->
+    <div class="eval-tab-content active" id="tab-single">
+      <div class="autofill-note">
+        💡 After asking a question in the chat, click <strong>"Auto-fill from last answer"</strong> to populate the fields automatically.
+      </div>
+
+      <button class="eval-btn" style="background: var(--surface); color: var(--gold-light); border: 1px solid var(--border);"
+        onclick="autofillFromChat()">⬆ Auto-fill from last answer</button>
+
+      <div class="eval-field">
+        <label>Question</label>
+        <input type="text" id="eval-question" placeholder="e.g. Who was Ramesses II?" />
+      </div>
+      <div class="eval-field">
+        <label>Answer (from your RAG chatbot)</label>
+        <textarea id="eval-answer" rows="3" placeholder="The answer the chatbot gave..."></textarea>
+      </div>
+      <div class="eval-field">
+        <label>Retrieved context chunks (paste the chunks used, one per line)</label>
+        <textarea id="eval-context" rows="4" placeholder="Chunk 1 text...&#10;---&#10;Chunk 2 text..."></textarea>
+      </div>
+      <div class="eval-field">
+        <label>Ground truth answer <span style="color:#5a4c2a">(optional — needed for Context Recall only)</span></label>
+        <textarea id="eval-gt" rows="2" placeholder="The ideal correct answer (optional)"></textarea>
+      </div>
+
+      <button class="eval-btn" id="runEvalBtn" onclick="runSingleEval()">Run Evaluation</button>
+
+      <div class="eval-spinner" id="eval-spinner">
+        <div class="spinner-dots"><span></span><span></span><span></span></div>
+        Evaluating with LLM-as-judge… this takes ~30–60 seconds
+      </div>
+
+      <div class="eval-results" id="eval-results">
+        <div class="eval-section-title" style="margin-bottom: 12px;">Results</div>
+        <!-- Faithfulness -->
+        <div class="metric-row">
+          <div class="metric-label">
+            <span class="metric-name">Faithfulness</span>
+            <span class="metric-desc">Grounded in context?</span>
+          </div>
+          <div class="metric-bar-wrap"><div class="metric-bar" id="bar-f"></div></div>
+          <div class="metric-score" id="score-f">—</div>
+        </div>
+        <div class="metric-detail" id="detail-f"></div>
+
+        <!-- Answer Relevancy -->
+        <div class="metric-row" style="margin-top:10px">
+          <div class="metric-label">
+            <span class="metric-name">Answer Relevancy</span>
+            <span class="metric-desc">Addresses the question?</span>
+          </div>
+          <div class="metric-bar-wrap"><div class="metric-bar" id="bar-r"></div></div>
+          <div class="metric-score" id="score-r">—</div>
+        </div>
+        <div class="metric-detail" id="detail-r"></div>
+
+        <!-- Context Precision -->
+        <div class="metric-row" style="margin-top:10px">
+          <div class="metric-label">
+            <span class="metric-name">Context Precision</span>
+            <span class="metric-desc">Retrieved chunks useful?</span>
+          </div>
+          <div class="metric-bar-wrap"><div class="metric-bar" id="bar-p"></div></div>
+          <div class="metric-score" id="score-p">—</div>
+        </div>
+        <div class="metric-detail" id="detail-p"></div>
+
+        <!-- Context Recall -->
+        <div class="metric-row" style="margin-top:10px">
+          <div class="metric-label">
+            <span class="metric-name">Context Recall</span>
+            <span class="metric-desc">Context covers truth?</span>
+          </div>
+          <div class="metric-bar-wrap"><div class="metric-bar" id="bar-c"></div></div>
+          <div class="metric-score" id="score-c">—</div>
+        </div>
+        <div class="metric-detail" id="detail-c"></div>
+      </div>
+    </div>
+
+    <!-- ── Batch eval tab ── -->
+    <div class="eval-tab-content" id="tab-batch">
+      <div class="autofill-note">
+        Runs evaluation on 5 pre-defined test questions about Ancient Egypt. No ground truth — measures Faithfulness, Relevancy, and Precision only.
+      </div>
+      <button class="eval-btn" id="runBatchBtn" onclick="runBatchEval()">Run Batch Evaluation (5 questions)</button>
+
+      <div class="eval-spinner" id="batch-spinner">
+        <div class="spinner-dots"><span></span><span></span><span></span></div>
+        Running 5 samples × 3 metrics… takes 2–4 minutes
+      </div>
+
+      <div class="eval-results" id="batch-results">
+        <div class="eval-section-title" style="margin-bottom:10px">Aggregate Scores</div>
+        <div class="metric-row">
+          <div class="metric-label"><span class="metric-name">Faithfulness</span></div>
+          <div class="metric-bar-wrap"><div class="metric-bar" id="agg-bar-f"></div></div>
+          <div class="metric-score" id="agg-f">—</div>
+        </div>
+        <div class="metric-row" style="margin-top:8px">
+          <div class="metric-label"><span class="metric-name">Answer Relevancy</span></div>
+          <div class="metric-bar-wrap"><div class="metric-bar" id="agg-bar-r"></div></div>
+          <div class="metric-score" id="agg-r">—</div>
+        </div>
+        <div class="metric-row" style="margin-top:8px">
+          <div class="metric-label"><span class="metric-name">Context Precision</span></div>
+          <div class="metric-bar-wrap"><div class="metric-bar" id="agg-bar-p"></div></div>
+          <div class="metric-score" id="agg-p">—</div>
+        </div>
+
+        <div class="eval-section-title" style="margin-top:16px;margin-bottom:8px">Per-Sample Results</div>
+        <table class="batch-table" id="batch-table">
+          <thead>
+            <tr>
+              <th>Question</th>
+              <th>Faith.</th>
+              <th>Relev.</th>
+              <th>Prec.</th>
+            </tr>
+          </thead>
+          <tbody id="batch-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── About tab ── -->
+    <div class="eval-tab-content" id="tab-about">
+      <div style="font-size:14px; line-height:1.7; color:var(--sand);">
+        <p style="margin-bottom:12px">This panel implements <strong style="color:var(--gold-light)">RAGAS-style evaluation</strong> — the standard framework for measuring RAG system quality — using your local Ollama LLM as the judge.</p>
+
+        <div style="border-left:2px solid var(--gold); padding-left:12px; margin-bottom:14px">
+          <div style="font-family:'Cinzel',serif; font-size:12px; color:var(--gold-light); margin-bottom:4px">Faithfulness</div>
+          <div style="font-size:13px; color:#b09060">Every factual claim in the answer is verified against the retrieved chunks. Score = supported statements ÷ total statements.</div>
+        </div>
+
+        <div style="border-left:2px solid var(--gold); padding-left:12px; margin-bottom:14px">
+          <div style="font-family:'Cinzel',serif; font-size:12px; color:var(--gold-light); margin-bottom:4px">Answer Relevancy</div>
+          <div style="font-size:13px; color:#b09060">The LLM generates 3 questions that the answer would address, then scores their similarity to the original question. High score = answer stays on topic.</div>
+        </div>
+
+        <div style="border-left:2px solid var(--gold); padding-left:12px; margin-bottom:14px">
+          <div style="font-family:'Cinzel',serif; font-size:12px; color:var(--gold-light); margin-bottom:4px">Context Precision</div>
+          <div style="font-size:13px; color:#b09060">Each retrieved chunk is judged YES/NO for relevance to the question. Score = relevant chunks ÷ total chunks retrieved. Measures retrieval quality.</div>
+        </div>
+
+        <div style="border-left:2px solid var(--gold); padding-left:12px; margin-bottom:14px">
+          <div style="font-family:'Cinzel',serif; font-size:12px; color:var(--gold-light); margin-bottom:4px">Context Recall</div>
+          <div style="font-size:13px; color:#b09060">Requires a ground truth answer. Measures how completely the retrieved context covers what's needed to answer correctly. Optional.</div>
+        </div>
+
+        <div style="font-size:12px; color:var(--muted); font-style:italic; margin-top:8px">
+          All judgments are made by your local LLM (Ollama). No data leaves your machine.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Eval drawer state ────────────────────────────────────────────────────────
+const evalDrawer = document.getElementById('evalDrawer');
+let lastQuestion = '', lastAnswer = '', lastChunks = [];
+
+function toggleEvalDrawer() {
+  evalDrawer.classList.toggle('open');
+}
+
+function switchEvalTab(name, el) {
+  document.querySelectorAll('.eval-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.eval-tab-content').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── Auto-fill from last chat message ────────────────────────────────────────
+function autofillFromChat() {
+  if (!lastQuestion && !lastAnswer) {
+    showToast('Ask a question in the chat first!');
+    return;
+  }
+  document.getElementById('eval-question').value = lastQuestion;
+  document.getElementById('eval-answer').value = lastAnswer;
+  document.getElementById('eval-context').value = lastChunks.join('\n---\n');
+  showToast('Filled from last chat message ✓');
+}
+
+// Intercept sendMessage to capture last Q/A/chunks
+const _origSend = sendMessage;
+async function sendMessage(text) {
+  const q = text?.trim() || document.getElementById('msgInput').value.trim();
+  if (q) lastQuestion = q;
+  return _origSend(text);
+}
+
+// Patch the /ask fetch to capture response
+const _origFetch = window.fetch;
+window.fetch = async function(url, opts) {
+  const r = await _origFetch(url, opts);
+  if (typeof url === 'string' && url.endsWith('/ask')) {
+    const clone = r.clone();
+    clone.json().then(data => {
+      if (data.answer && !data.is_greeting) {
+        lastAnswer = data.answer;
+        lastChunks = data.chunks_used || [];
+      }
+    }).catch(()=>{});
+  }
+  return r;
+};
+
+// ── Score display helpers ────────────────────────────────────────────────────
+function scoreColor(v) {
+  if (v === null || v === undefined) return '#555';
+  if (v >= 0.75) return '#4caf7d';
+  if (v >= 0.5)  return '#e8c060';
+  return '#e05555';
+}
+
+function setMetric(barId, scoreId, detailId, value, detail) {
+  const bar   = document.getElementById(barId);
+  const score = document.getElementById(scoreId);
+  const det   = detailId ? document.getElementById(detailId) : null;
+
+  if (value === null || value === undefined) {
+    bar.style.width = '0%';
+    score.textContent = 'N/A';
+    score.style.color = '#555';
+    if (det) det.textContent = detail || 'No ground truth provided';
+    return;
+  }
+  const pct = Math.round(value * 100);
+  bar.style.width = pct + '%';
+  bar.style.background = scoreColor(value);
+  score.textContent = pct + '%';
+  score.style.color = scoreColor(value);
+  if (det) det.textContent = detail || '';
+}
+
+// ── Single evaluation ────────────────────────────────────────────────────────
+async function runSingleEval() {
+  const q   = document.getElementById('eval-question').value.trim();
+  const ans = document.getElementById('eval-answer').value.trim();
+  const ctx = document.getElementById('eval-context').value.trim();
+  const gt  = document.getElementById('eval-gt').value.trim();
+
+  if (!q || !ans || !ctx) {
+    showToast('Fill in Question, Answer, and Context first');
+    return;
+  }
+
+  const contexts = ctx.split(/\n---\n|\n\n/).filter(c => c.trim());
+
+  document.getElementById('runEvalBtn').disabled = true;
+  document.getElementById('eval-spinner').classList.add('show');
+  document.getElementById('eval-results').classList.remove('show');
+
+  try {
+    const res = await fetch('/evaluate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        question: q,
+        answer: ans,
+        contexts,
+        ground_truth: gt || null,
+        model: document.getElementById('modelSelect').value,
+      })
+    });
+    const data = await res.json();
+    const s = data.scores, d = data.details;
+
+    document.getElementById('eval-results').classList.add('show');
+    setMetric('bar-f', 'score-f', 'detail-f', s.faithfulness,      d.faithfulness);
+    setMetric('bar-r', 'score-r', 'detail-r', s.answer_relevancy,  d.answer_relevancy);
+    setMetric('bar-p', 'score-p', 'detail-p', s.context_precision, d.context_precision);
+    setMetric('bar-c', 'score-c', 'detail-c', s.context_recall,    d.context_recall);
+  } catch(e) {
+    showToast('Evaluation failed: ' + e.message);
+  } finally {
+    document.getElementById('runEvalBtn').disabled = false;
+    document.getElementById('eval-spinner').classList.remove('show');
+  }
+}
+
+// ── Batch evaluation ─────────────────────────────────────────────────────────
+const BATCH_QUESTIONS = [
+  "Who was Ramesses II and why is he famous?",
+  "What gods did ancient Egyptians worship?",
+  "How were the pyramids built?",
+  "What is the significance of the Nile River in ancient Egypt?",
+  "What was the role of pharaohs in ancient Egyptian society?",
+];
+
+async function runBatchEval() {
+  document.getElementById('runBatchBtn').disabled = true;
+  document.getElementById('batch-spinner').classList.add('show');
+  document.getElementById('batch-results').classList.remove('show');
+
+  const model = document.getElementById('modelSelect').value;
+  const samples = [];
+
+  showToast('Step 1/2: Getting answers from RAG…');
+  // First get answers from the RAG system
+  for (const q of BATCH_QUESTIONS) {
+    try {
+      const r = await fetch('/ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: q, model})
+      });
+      const d = await r.json();
+      samples.push({
+        question: q,
+        answer: d.answer,
+        contexts: d.chunks_used || [],
+        ground_truth: null,
+      });
+    } catch(e) {
+      samples.push({question: q, answer: 'Error', contexts: [], ground_truth: null});
+    }
+  }
+
+  showToast('Step 2/2: Running LLM evaluation…');
+  try {
+    const res = await fetch('/evaluate/batch', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({samples, model})
+    });
+    const data = await res.json();
+    const agg = data.aggregate;
+
+    document.getElementById('batch-results').classList.add('show');
+
+    setMetric('agg-bar-f', 'agg-f', null, agg.faithfulness,      '');
+    setMetric('agg-bar-r', 'agg-r', null, agg.answer_relevancy,  '');
+    setMetric('agg-bar-p', 'agg-p', null, agg.context_precision, '');
+
+    const tbody = document.getElementById('batch-tbody');
+    tbody.innerHTML = '';
+    data.per_sample.forEach(s => {
+      const tr = document.createElement('tr');
+      const f = s.scores.faithfulness, rv = s.scores.answer_relevancy, p = s.scores.context_precision;
+      tr.innerHTML = `
+        <td class="q-cell" title="${s.question}">${s.question}</td>
+        <td style="color:${scoreColor(f)}">${f !== null ? Math.round(f*100)+'%' : 'N/A'}</td>
+        <td style="color:${scoreColor(rv)}">${rv !== null ? Math.round(rv*100)+'%' : 'N/A'}</td>
+        <td style="color:${scoreColor(p)}">${p !== null ? Math.round(p*100)+'%' : 'N/A'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch(e) {
+    showToast('Batch evaluation failed: ' + e.message);
+  } finally {
+    document.getElementById('runBatchBtn').disabled = false;
+    document.getElementById('batch-spinner').classList.remove('show');
+  }
+}
+</script>
+</body>
+</html>
